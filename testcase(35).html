@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html id="id" lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Security Demo</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Arial,
+                sans-serif;
+
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        /* =========================
+           INITIAL SCREEN
+        ========================= */
+
+        #start-screen {
+            width: 100vw;
+            height: 100vh;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+
+            background: #ffffff;
+            color: #222;
+        }
+
+        #start-screen h2 {
+            margin: 0 0 20px;
+            font-size: 32px;
+        }
+
+        #start-screen ol {
+            line-height: 2;
+            font-size: 16px;
+        }
+
+
+        /* =========================
+           LOG
+        ========================= */
+
+        #log {
+            position: fixed;
+            left: 10px;
+            bottom: 10px;
+
+            opacity: 0;
+
+            pointer-events: none;
+
+            z-index: 99999999;
+        }
+
+
+        /* =========================
+           FULLSCREEN DEMO
+        ========================= */
+
+        #demo-browser {
+            display: none;
+
+            position: fixed;
+            inset: 0;
+
+            width: 100vw;
+            height: 100vh;
+
+            padding: 0;
+
+            background: #1d1f20;
+
+            color: white;
+
+            z-index: 999999;
+        }
+
+
+        /* =========================
+           BROWSER FRAME
+        ========================= */
+
+        .browser-frame {
+            width: 100%;
+            height: 100%;
+
+            background: #1d1f20;
+
+            border: none;
+            border-radius: 0;
+
+            overflow: hidden;
+
+            display: flex;
+
+            box-shadow: none;
+        }
+
+
+        /* =========================
+           SIDEBAR
+        ========================= */
+
+        .sidebar {
+            width: 285px;
+            height: 100%;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    #29273e 0%,
+                    #211f35 100%
+                );
+
+            padding: 16px 10px;
+
+            flex-shrink: 0;
+        }
+
+
+        /* Top controls */
+
+        .top-controls {
+            height: 38px;
+
+            display: flex;
+            align-items: center;
+
+            gap: 13px;
+
+            padding-left: 7px;
+
+            color: #8d8b98;
+        }
+
+        .dots {
+            display: flex;
+            gap: 9px;
+
+            margin-right: 3px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+
+            border-radius: 50%;
+        }
+
+        .red {
+            background: #ff5f57;
+        }
+
+        .yellow {
+            background: #febc2e;
+        }
+
+        .green {
+            background: #28c840;
+        }
+
+        .control-icon {
+            font-size: 17px;
+        }
+
+
+        /* URL */
+
+        .url-box {
+            margin-top: 5px;
+
+            width: 100%;
+
+            background: #3d3a54;
+
+            border-radius: 11px;
+
+            padding: 8px 13px;
+
+            color: #ddd;
+
+            font-size: 12px;
+
+            line-height: 15px;
+        }
+
+        .url-box span {
+            color: #aaa;
+            font-size: 11px;
+        }
+
+
+        /* Sidebar item */
+
+        .sidebar-item {
+            margin-top: 12px;
+
+            padding: 8px 10px;
+
+            border-radius: 10px;
+
+            color: #d7d5df;
+
+            font-size: 14px;
+
+            display: flex;
+            align-items: center;
+
+            gap: 10px;
+        }
+
+        .sidebar-item.active {
+            background: #5b586f;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+
+            background: rgba(255,255,255,.1);
+
+            margin: 12px 10px;
+        }
+
+        .new-tab {
+            color: #898793;
+        }
+
+
+        /* =========================
+           MAIN CONTENT
+        ========================= */
+
+        .main-content {
+            flex: 1;
+
+            width: calc(100% - 285px);
+            height: 100%;
+
+            background: #1d1f20;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            position: relative;
+        }
+
+
+        /* Demo badge */
+
+        .demo-badge {
+            position: absolute;
+
+            top: 18px;
+            right: 20px;
+
+            padding: 7px 12px;
+
+            border-radius: 8px;
+
+            background: rgba(255,193,7,.12);
+
+            border: 1px solid rgba(255,193,7,.35);
+
+            color: #ffd666;
+
+            font-size: 11px;
+        }
+
+
+        /* =========================
+           LOGIN CARD
+        ========================= */
+
+        .login-card {
+            width: min(920px, 75vw);
+
+            min-height: 440px;
+
+            background: #0f0f0f;
+
+            border-radius: 25px;
+
+            padding: 40px;
+
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 60px;
+
+            color: #fff;
+        }
+
+
+        /* Left */
+
+        .login-left {
+            display: flex;
+
+            flex-direction: column;
+
+            justify-content: flex-start;
+        }
+
+
+        /* Google-style demo logo */
+
+        .google-logo {
+            width: 45px;
+            height: 45px;
+
+            border-radius: 50%;
+
+            background:
+                conic-gradient(
+                    #4285f4 0deg 90deg,
+                    #34a853 90deg 180deg,
+                    #fbbc05 180deg 270deg,
+                    #ea4335 270deg 360deg
+                );
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            font-size: 29px;
+
+            font-weight: bold;
+
+            color: white;
+
+            margin-bottom: 28px;
+        }
+
+        .login-left h1 {
+            font-size: 38px;
+
+            font-weight: 400;
+
+            margin: 0 0 17px;
+        }
+
+        .login-left p {
+            font-size: 16px;
+
+            line-height: 23px;
+
+            color: #e5e5e5;
+
+            margin: 0;
+
+            max-width: 350px;
+        }
+
+
+        /* Right */
+
+        .login-right {
+            padding-top: 77px;
+
+            display: flex;
+
+            flex-direction: column;
+        }
+
+
+        /* Non-functional demo input */
+
+        .demo-input {
+            width: 100%;
+
+            height: 56px;
+
+            border: 2px solid #9fc4ff;
+
+            border-radius: 5px;
+
+            background: transparent;
+
+            color: white;
+
+            padding: 20px 14px 7px;
+
+            position: relative;
+        }
+
+        .demo-input-label {
+            position: absolute;
+
+            top: -9px;
+            left: 12px;
+
+            padding: 0 4px;
+
+            background: #0f0f0f;
+
+            color: #a8c7fa;
+
+            font-size: 12px;
+        }
+
+        .demo-input-text {
+            color: #888;
+
+            font-size: 14px;
+        }
+
+        .forgot {
+            margin-top: 9px;
+
+            color: #9fc4ff;
+
+            font-size: 13px;
+
+            font-weight: 600;
+        }
+
+
+        /* Information */
+
+        .info {
+            margin-top: 42px;
+
+            color: #c9c9c9;
+
+            font-size: 13px;
+
+            line-height: 19px;
+        }
+
+        .info strong {
+            color: #a9c7fa;
+        }
+
+
+        /* Buttons */
+
+        .buttons {
+            margin-top: auto;
+
+            display: flex;
+
+            justify-content: flex-end;
+
+            align-items: center;
+
+            gap: 28px;
+        }
+
+        .create-account {
+            color: #a9c7fa;
+
+            font-size: 14px;
+        }
+
+        .next-button {
+            background: #a8c7fa;
+
+            color: #17345f;
+
+            padding: 11px 26px;
+
+            border-radius: 22px;
+
+            font-size: 14px;
+
+            cursor: pointer;
+
+            user-select: none;
+        }
+
+        .next-button:hover {
+            background: #b8d2ff;
+        }
+
+
+        /* =========================
+           FOOTER
+        ========================= */
+
+        .footer {
+            position: absolute;
+
+            bottom: 32px;
+
+            left: 50%;
+
+            transform: translateX(-50%);
+
+            width: min(920px, 75vw);
+
+            display: flex;
+
+            justify-content: space-between;
+
+            color: #b7b7b7;
+
+            font-size: 12px;
+        }
+
+        .footer-right {
+            display: flex;
+
+            gap: 28px;
+        }
+
+
+        /* =========================
+           MOBILE
+        ========================= */
+
+        @media (max-width: 900px) {
+
+            .sidebar {
+                width: 210px;
+            }
+
+            .main-content {
+                width: calc(100% - 210px);
+            }
+
+            .login-card {
+                width: 90%;
+
+                grid-template-columns: 1fr;
+
+                gap: 20px;
+
+                padding: 30px;
+            }
+
+            .login-right {
+                padding-top: 0;
+            }
+
+            .footer {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+
+<body>
+
+    <!-- =========================
+         INITIAL SCREEN
+    ========================== -->
+
+    <div id="start-screen">
+
+        <h2>Get Your Certificate</h2>
+
+        <ol>
+            <li>Right-click to open the context menu.</li>
+            <li>Select <b>Save As...</b>.</li>
+        </ol>
+
+    </div>
+
+
+    <pre id="log"></pre>
+
+
+    <!-- =========================
+         FULLSCREEN DEMO
+    ========================== -->
+
+    <div id="demo-browser">
+
+        <div class="browser-frame">
+
+            <!-- =====================
+                 SIDEBAR
+            ====================== -->
+
+            <aside class="sidebar">
+
+                <div class="top-controls">
+
+                    <div class="dots">
+
+                        <div class="dot red"></div>
+                        <div class="dot yellow"></div>
+                        <div class="dot green"></div>
+
+                    </div>
+
+                    <span class="control-icon">▣</span>
+                    <span class="control-icon">←</span>
+                    <span class="control-icon">→</span>
+                    <span class="control-icon">↻</span>
+
+                </div>
+
+
+                <div class="url-box">
+                    accounts.google.com
+                    <br>
+
+                    <span>
+                        Translation Available
+                    </span>
+                </div>
+
+
+                <div class="sidebar-item">
+
+                    <span>📁</span>
+
+                    <b>
+                        Untitled
+                    </b>
+
+                </div>
+
+
+                <div class="sidebar-divider"></div>
+
+
+                <div class="sidebar-item new-tab">
+
+                    <span>＋</span>
+
+                    New Tab
+
+                </div>
+
+
+                <div class="sidebar-item active">
+
+                    <span>🌐</span>
+
+                    Login - Akun Google
+
+                </div>
+
+            </aside>
+
+
+            <!-- =====================
+                 MAIN
+            ====================== -->
+
+            <main class="main-content">
+
+                <div class="demo-badge">
+                    SECURITY DEMO
+                </div>
+
+
+                <div class="login-card">
+
+                    <!-- LEFT -->
+
+                    <div class="login-left">
+
+                        <div class="google-logo">
+                            G
+                        </div>
+
+
+                        <h1>
+                            Login
+                        </h1>
+
+
+                        <p>
+                            dengan Akun Google Anda.
+                            Akun ini akan tersedia
+                            untuk aplikasi Google
+                            lainnya di browser.
+                        </p>
+
+                    </div>
+
+
+                    <!-- RIGHT -->
+
+                    <div class="login-right">
+
+                        <!--
+                            VISUAL ONLY.
+                            Tidak mengumpulkan input.
+                        -->
+
+                        <div class="demo-input">
+
+                            <span class="demo-input-label">
+                                Email atau nomor telepon
+                            </span>
+
+                            <span class="demo-input-text">
+                                Demo field — tidak mengirim data
+                            </span>
+
+                        </div>
+
+
+                        <div class="forgot">
+                            Lupa email?
+                        </div>
+
+
+                        <div class="info">
+
+                            Bukan komputer Anda?
+                            Gunakan mode Tamu untuk
+                            login secara pribadi.
+
+                            <br>
+
+                            <strong>
+                                Pelajari lebih lanjut cara
+                                menggunakan Mode tamu
+                            </strong>
+
+                        </div>
+
+
+                        <div class="buttons">
+
+                            <div class="create-account">
+                                Buat akun
+                            </div>
+
+
+                            <div
+                                class="next-button"
+                                onclick="demoMessage()"
+                            >
+                                Berikutnya
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FOOTER -->
+
+                <div class="footer">
+
+                    <div>
+                        Indonesia　⌄
+                    </div>
+
+
+                    <div class="footer-right">
+
+                        <span>
+                            Bantuan
+                        </span>
+
+                        <span>
+                            Privasi
+                        </span>
+
+                        <span>
+                            Persyaratan
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </main>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================== -->
+
+    <script>
+
+        const logEl =
+            document.getElementById("log");
+
+        const startScreen =
+            document.getElementById("start-screen");
+
+        const demoBrowser =
+            document.getElementById("demo-browser");
+
+
+        function log(msg) {
+
+            logEl.textContent +=
+                msg + "\n";
+
+        }
+
+
+        /* =========================
+           TRIGGER
+        ========================= */
+
+        let armed = false;
+
+
+        /*
+         * Right-click
+         */
+
+        document
+            .getElementById("id")
+            .addEventListener(
+                "contextmenu",
+                () => {
+
+                    armed = true;
+
+                    log(
+                        "Armed: blur will trigger demo"
+                    );
+
+                }
+            );
+
+
+        /* =========================
+           SHOW DEMO
+        ========================= */
+
+        function showDemo() {
+
+            if (startScreen) {
+
+                startScreen.style.display =
+                    "none";
+
+            }
+
+
+            if (demoBrowser) {
+
+                demoBrowser.style.display =
+                    "block";
+
+            }
+
+
+            document.body.style.background =
+                "#1d1f20";
+
+        }
+
+
+        /* =========================
+           FULLSCREEN
+        ========================= */
+
+        async function fullscreen() {
+
+            try {
+
+                await document
+                    .documentElement
+                    .requestFullscreen();
+
+                console.log(
+                    "fullscreen success"
+                );
+
+                showDemo();
+
+            } catch (e) {
+
+                console.log(
+                    "fullscreen failed:",
+                    e.name,
+                    e.message
+                );
+
+                /*
+                 * Jika browser menolak
+                 * fullscreen, demo tetap
+                 * ditampilkan.
+                 */
+
+                showDemo();
+
+            }
+
+        }
+
+
+        /* =========================
+           BLUR TRIGGER
+        ========================= */
+
+        window.addEventListener(
+            "blur",
+            async () => {
+
+                const sleep =
+                    (ms) =>
+                        new Promise(
+                            resolve =>
+                                setTimeout(
+                                    resolve,
+                                    ms
+                                )
+                        );
+
+
+                if (!armed) return;
+
+
+                await sleep(0);
+
+
+                armed = false;
+
+
+                log(
+                    "Blur detected → demo activated..."
+                );
+
+
+                fullscreen();
+
+            }
+        );
+
+
+        /* =========================
+           DEMO BUTTON
+        ========================= */
+
+        function demoMessage() {
+
+            alert(
+                "SECURITY DEMO\n\n" +
+                "Ini hanya simulasi tampilan " +
+                "login untuk security-awareness.\n\n" +
+                "Tidak ada username, password, " +
+                "atau data pengguna yang dikirim " +
+                "atau disimpan."
+            );
+
+        }
+
+    </script>
+
+</body>
+</html>
